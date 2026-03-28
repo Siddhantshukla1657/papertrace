@@ -1,9 +1,11 @@
 import os
 import time
 import json
+import logging
 import requests
 import arxiv
 import fitz  # PyMuPDF
+from functools import wraps
 from typing import List, Optional
 from dotenv import load_dotenv
 from langchain.tools import tool
@@ -14,6 +16,31 @@ from langchain_community.embeddings import HuggingFaceEmbeddings
 
 # Load environment variables
 load_dotenv()
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+logger = logging.getLogger(__name__)
+
+def with_retry(max_retries=3, delay=1.5, backoff=2):
+    """Decorator to automatically retry API calls with exponential backoff to handle rate limits."""
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            retries = 0
+            curr_delay = delay
+            while retries < max_retries:
+                try:
+                    return func(*args, **kwargs)
+                except Exception as e:
+                    retries += 1
+                    if retries == max_retries:
+                        logger.error(f"[{func.__name__}] Failed after {max_retries} retries. Error: {str(e)}")
+                        raise e
+                    logger.warning(f"[{func.__name__}] Rate limit or error detected. Retrying in {curr_delay}s... (Attempt {retries}/{max_retries}) | Error: {str(e)}")
+                    time.sleep(curr_delay)
+                    curr_delay *= backoff
+        return wrapper
+    return decorator
 
 # Lazy LLM initialization — created on first use, not at import time
 _llm = None
@@ -57,8 +84,10 @@ def get_embeddings():
     return _embeddings
 
 @tool
+@with_retry(max_retries=3)
 def arxiv_search_tool(query: str) -> str:
     """Search arXiv for academic papers on a given topic. Returns top 3 results as JSON string."""
+    logger.info(f"Searching arXiv for query: {query}")
     client = arxiv.Client()
     search = arxiv.Search(query=query, max_results=3,
                           sort_by=arxiv.SortCriterion.Relevance)
@@ -77,8 +106,10 @@ def arxiv_search_tool(query: str) -> str:
     return json.dumps(results)
 
 @tool
+@with_retry(max_retries=3, delay=2.0)
 def semantic_scholar_tool(query: str) -> str:
     """Search Semantic Scholar for academic papers with citation metadata. Returns results as JSON string."""
+    logger.info(f"Searching Semantic Scholar for query: {query}")
     url = "https://api.semanticscholar.org/graph/v1/paper/search"
     params = {
         "query": query,
@@ -88,12 +119,21 @@ def semantic_scholar_tool(query: str) -> str:
     response = requests.get(url, params=params)
     if response.status_code == 200:
         data = response.json()
+        logger.info(f"Semantic Scholar returned {len(data.get('data', []))} results.")
         return json.dumps(data.get("data", []))
+    
+    # If we get a 429 Too Many Requests, raise exception to trigger the retry decorator
+    if response.status_code == 429:
+        raise Exception("Semantic Scholar API rate limit exceeded (429).")
+        
+    logger.error(f"Semantic Scholar API returned status {response.status_code}")
     return json.dumps({"error": f"Semantic Scholar API returned status {response.status_code}"})
 
 @tool
+@with_retry(max_retries=2)
 def unpaywall_tool(doi: str) -> str:
     """Find a free legal PDF download URL for a paper given its DOI via Unpaywall. Returns JSON string."""
+    logger.info(f"Querying Unpaywall for DOI: {doi}")
     email = os.getenv("UNPAYWALL_EMAIL")
     if not email:
         return json.dumps({"error": "UNPAYWALL_EMAIL not found in environment."})
@@ -107,11 +147,18 @@ def unpaywall_tool(doi: str) -> str:
             "title": data.get("title"),
             "pdf_url": pdf_url
         })
+        
+    if response.status_code == 429:
+        raise Exception("Unpaywall API rate limit exceeded (429).")
+        
+    logger.warning(f"Unpaywall returned status {response.status_code}. Usually means no record found.")
     return json.dumps({"error": f"Unpaywall API returned status {response.status_code}"})
 
 @tool
+@with_retry(max_retries=2)
 def crossref_tool(title: str) -> str:
     """Fetch citation metadata from CrossRef for a given paper title. Returns result as JSON string."""
+    logger.info(f"Querying CrossRef metadata for title: {title}")
     url = "https://api.crossref.org/works"
     params = {"query.title": title, "rows": 1}
     # CrossRef suggests adding a User-Agent for the "polite pool"
@@ -130,6 +177,11 @@ def crossref_tool(title: str) -> str:
             "authors": [f"{a.get('given','')} {a.get('family','')}"
                         for a in item.get("author", [])]
         })
+        
+    if response.status_code in [429, 503, 504]:
+        raise Exception(f"CrossRef API rate limit or timeout ({response.status_code}).")
+        
+    logger.warning(f"CrossRef API returned status {response.status_code}")
     return json.dumps({"error": f"CrossRef API returned status {response.status_code}"})
 
 def ingest_pdf(pdf_path: str):

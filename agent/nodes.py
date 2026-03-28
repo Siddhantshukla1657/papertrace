@@ -1,5 +1,6 @@
 from typing import TypedDict, List, Optional, Dict, Any
 import json
+import logging
 from langchain_core.messages import HumanMessage, SystemMessage
 from agent.tools import (
     llm, 
@@ -12,6 +13,8 @@ from agent.tools import (
     research_analysis_tool
 )
 from agent.memory import get_windowed_memory, format_memory_as_string
+
+logger = logging.getLogger(__name__)
 
 class ResearchState(TypedDict):
     """
@@ -34,7 +37,7 @@ def router_node(state: ResearchState) -> Dict[str, Any]:
     Classifies the user's research query intent into:
     'search', 'pdf_qa', 'analysis', or 'followup'.
     """
-    print("--- ROUTER NODE ---")
+    logger.info("--- ROUTER NODE ---")
     query = state.get("query", "")
     
     # Use windowed memory for context
@@ -62,7 +65,7 @@ def router_node(state: ResearchState) -> Dict[str, Any]:
         response = llm.invoke(messages)
         intent = response.content.strip().lower().replace("'", "").replace('"', '')
     except Exception as e:
-        print(f"Router LLM call failed: {e}")
+        logger.error(f"Router LLM call failed: {e}")
         intent = "search"
     
     valid_intents = ['search', 'pdf_qa', 'analysis', 'followup']
@@ -74,7 +77,7 @@ def router_node(state: ResearchState) -> Dict[str, Any]:
         else:
             intent = 'search'
             
-    print(f"Detected intent: {intent}")
+    logger.info(f"Detected intent: {intent}")
     return {"intent": intent}
 
 def researcher_node(state: ResearchState) -> Dict[str, Any]:
@@ -83,13 +86,13 @@ def researcher_node(state: ResearchState) -> Dict[str, Any]:
     Integrates CrossRef for better metadata and Unpaywall for free PDF detection.
     For 'followup' intent, it uses memory to refine the search query.
     """
-    print("--- RESEARCHER NODE ---")
+    logger.info("--- RESEARCHER NODE ---")
     query = state.get("query", "")
     intent = state.get("intent", "search")
     
     # If it's a follow-up, we need a refined standalone query
     if intent == "followup":
-        print("Processing follow-up query with memory...")
+        logger.info("Processing follow-up query with memory...")
         memory = get_windowed_memory(state.get("memory", []))
         memory_str = format_memory_as_string(memory)
         
@@ -103,12 +106,12 @@ def researcher_node(state: ResearchState) -> Dict[str, Any]:
         try:
             response = llm.invoke([HumanMessage(content=refine_prompt)])
             query = response.content.strip()
-            print(f"Refined search query: {query}")
+            logger.info(f"Refined search query: {query}")
         except Exception as e:
-            print(f"Query refinement failed: {e}")
+            logger.error(f"Query refinement failed: {e}")
 
     # 1. Search ArXiv
-    print(f"Searching arXiv for: {query}")
+    logger.info(f"Searching arXiv for: {query}")
     arxiv_results = []
     try:
         arxiv_results_raw = arxiv_search_tool.invoke(query)
@@ -116,10 +119,10 @@ def researcher_node(state: ResearchState) -> Dict[str, Any]:
         if isinstance(arxiv_results, dict):
             arxiv_results = []  # Error response
     except Exception as e:
-        print(f"arXiv search failed: {e}")
+        logger.error(f"arXiv search failed: {e}")
     
     # 2. Search Semantic Scholar
-    print(f"Searching Semantic Scholar for: {query}")
+    logger.info(f"Searching Semantic Scholar for: {query}")
     ss_results = []
     try:
         ss_results_raw = semantic_scholar_tool.invoke(query)
@@ -127,7 +130,7 @@ def researcher_node(state: ResearchState) -> Dict[str, Any]:
         if isinstance(ss_results, dict):
             ss_results = []  # Error response
     except Exception as e:
-        print(f"Semantic Scholar search failed: {e}")
+        logger.error(f"Semantic Scholar search failed: {e}")
     
     # Merge and deduplicate by title
     all_results = []
@@ -148,7 +151,7 @@ def researcher_node(state: ResearchState) -> Dict[str, Any]:
     
     # Process top 3 to enrich metadata
     final_results = unique_results[:3]
-    print(f"Enriching top {len(final_results)} papers with CrossRef and Unpaywall...")
+    logger.info(f"Enriching top {len(final_results)} papers with CrossRef and Unpaywall...")
     
     for paper in final_results:
         # CrossRef metadata retrieval
@@ -159,7 +162,7 @@ def researcher_node(state: ResearchState) -> Dict[str, Any]:
                 if isinstance(cr_meta, dict) and "error" not in cr_meta:
                     paper.update(cr_meta)
             except Exception as e:
-                print(f"CrossRef enrichment failed for '{paper.get('title', '')}': {e}")
+                logger.warning(f"CrossRef enrichment failed for '{paper.get('title', '')}': {e}")
                 
         # Unpaywall PDF check
         if paper.get("doi") and not paper.get("pdf_url"):
@@ -171,7 +174,7 @@ def researcher_node(state: ResearchState) -> Dict[str, Any]:
                     if pdf_url and pdf_url != "No free PDF available":
                         paper["pdf_url"] = pdf_url
             except Exception as e:
-                print(f"Unpaywall check failed for DOI {paper['doi']}: {e}")
+                logger.warning(f"Unpaywall check failed for DOI {paper['doi']}: {e}")
     
     return {"search_results": final_results, "query": query}
 
@@ -179,14 +182,14 @@ def pdf_node(state: ResearchState) -> Dict[str, Any]:
     """
     Answers questions about an uploaded PDF using the local RAG tool.
     """
-    print("--- PDF NODE ---")
+    logger.info("--- PDF NODE ---")
     query = state.get("query", "")
     
     try:
         context = pdf_reader_tool.invoke(query)
     except Exception as e:
         context = f"Error reading PDF: {e}"
-    print("Fetched PDF context for RAG.")
+    logger.info("Fetched PDF context for RAG.")
     
     return {"pdf_context": context}
 
@@ -194,7 +197,7 @@ def advanced_node(state: ResearchState) -> Dict[str, Any]:
     """
     Runs advanced analysis (gaps, comparison, suggestions) and generates citations.
     """
-    print("--- ADVANCED NODE ---")
+    logger.info("--- ADVANCED NODE ---")
     results = state.get("search_results", [])
     if not results:
         return {"analysis_output": "No papers found to analyze.", "citations": [], "suggested_questions": []}
@@ -202,21 +205,21 @@ def advanced_node(state: ResearchState) -> Dict[str, Any]:
     papers_json = json.dumps(results, default=str)
     
     # 1. Generate Gaps Analysis
-    print("Analyzing research gaps...")
+    logger.info("Analyzing research gaps...")
     gaps = ""
     try:
         gaps = research_analysis_tool.invoke({"papers_json": papers_json, "mode": "gaps"})
     except Exception as e:
-        print(f"Gap analysis failed: {e}")
+        logger.error(f"Gap analysis failed: {e}")
         gaps = f"Gap analysis unavailable: {e}"
     
     # 2. Generate Follow-up Suggestions
-    print("Generating suggested follow-up questions...")
+    logger.info("Generating suggested follow-up questions...")
     suggestions_raw = ""
     try:
         suggestions_raw = research_analysis_tool.invoke({"papers_json": papers_json, "mode": "suggest"})
     except Exception as e:
-        print(f"Suggestions failed: {e}")
+        logger.error(f"Suggestions failed: {e}")
     
     # Parse suggestions into a list
     suggestions = []
@@ -224,7 +227,7 @@ def advanced_node(state: ResearchState) -> Dict[str, Any]:
         suggestions = [s.strip() for s in suggestions_raw.split('\n') if s.strip() and len(s.strip()) > 5]
     
     # 3. Generate Citations for top papers
-    print("Generating citations...")
+    logger.info("Generating citations...")
     citations = []
     for paper in results:
         # CrossRef might not have been called yet if the paper's doi is missing
@@ -253,7 +256,7 @@ def synthesizer_node(state: ResearchState) -> Dict[str, Any]:
     """
     Merges all information from previous nodes into a final coherent answer.
     """
-    print("--- SYNTHESIZER NODE ---")
+    logger.info("--- SYNTHESIZER NODE ---")
     query = state.get("query", "")
     results = state.get("search_results", [])
     pdf_context = state.get("pdf_context", "")
