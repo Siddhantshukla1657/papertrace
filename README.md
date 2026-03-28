@@ -13,7 +13,6 @@
   <img src="https://img.shields.io/badge/Streamlit-1.31+-FF4B4B?style=flat-square&logo=streamlit&logoColor=white" alt="Streamlit">
   <img src="https://img.shields.io/badge/LangGraph-0.x-00A67E?style=flat-square&logo=langchain&logoColor=white" alt="LangGraph">
   <img src="https://img.shields.io/badge/NVIDIA%20NIM-Mistral%20Large-76B900?style=flat-square&logo=nvidia&logoColor=white" alt="NVIDIA NIM">
-  <img src="https://img.shields.io/badge/License-Academic-blue?style=flat-square" alt="License">
 </p>
 
 ---
