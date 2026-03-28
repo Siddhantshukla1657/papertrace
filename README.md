@@ -49,6 +49,21 @@ User (Streamlit UI)
 | Follow-up Suggestions | Smart follow-up research questions |
 | Conversational Memory | Remembers last 5 exchanges for context |
 
+## Implemented Tools
+
+The LangGraph agent is equipped with the following 7 powerful tools (`agent/tools.py`):
+
+1. **`arxiv_search_tool`**: Searches the arXiv database for open-access preprints in physics, mathematics, CS, etc.
+2. **`semantic_scholar_tool`**: Queries the Semantic Scholar Graph API for papers, gathering robust citation counts and authors.
+3. **`unpaywall_tool`**: Uses the Unpaywall API to locate legal, free PDF download links for paywalled DOIs.
+4. **`crossref_tool`**: Retrieves precise academic publication metadata (Journal, Year, DOI) from the CrossRef database.
+5. **`pdf_reader_tool`**: Uses Retrieval-Augmented Generation (RAG) with FAISS to answer specific questions based on an uploaded PDF's content.
+6. **`citation_generator_tool`**: Automatically formats academic sources into standard APA or MLA scholarly citations.
+7. **`research_analysis_tool`**: An LLM-powered macro-tool that operates in 3 modes to synthesize literature:
+    - `gaps`: Identifies missing areas of study across multiple papers.
+    - `compare`: Compares methodology, datasets, and limitations side-by-side.
+    - `suggest`: Formulates intelligent follow-up research questions.
+
 ## Tech Stack
 
 | Component | Technology |
