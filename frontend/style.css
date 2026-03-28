@@ -1,0 +1,526 @@
+/* 
+   Vanilla CSS - Dark Theme, Glassmorphism, Micro-animations
+   Theme: Scholar.ai (Premium Academic Assistant)
+*/
+
+:root {
+    /* Color Palette (HSL Tailored) */
+    --bg-base: hsl(225, 25%, 9%);
+    --bg-surface: hsl(225, 25%, 14%);
+    --bg-surface-glass: hsla(225, 25%, 16%, 0.6);
+    
+    --accent-primary: hsl(250, 85%, 65%);
+    --accent-primary-hover: hsl(250, 85%, 72%);
+    --accent-secondary: hsl(320, 80%, 60%);
+    
+    --text-main: hsl(0, 0%, 95%);
+    --text-muted: hsl(225, 10%, 75%);
+    --text-faint: hsl(225, 10%, 55%);
+    
+    --border-glass: hsla(0, 0%, 100%, 0.08);
+    --border-glow: hsla(250, 85%, 65%, 0.3);
+    
+    --success: hsl(150, 70%, 50%);
+    
+    /* Typography */
+    --font-heading: 'Outfit', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    
+    /* Layout */
+    --sidebar-width: 320px;
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    
+    /* Transitions */
+    --transition-fast: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--font-body);
+    background-color: var(--bg-base);
+    color: var(--text-main);
+    line-height: 1.6;
+    height: 100vh;
+    overflow: hidden;
+    /* Subtle background gradient */
+    background-image: 
+        radial-gradient(circle at 15% 50%, hsla(250, 85%, 65%, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 85% 30%, hsla(320, 80%, 60%, 0.05) 0%, transparent 50%);
+}
+
+.app-container {
+    display: flex;
+    height: 100vh;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+/* Glassmorphism Utilities */
+.glass-panel {
+    background: var(--bg-surface-glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-glass);
+}
+
+/* --- Sidebar --- */
+.sidebar {
+    width: var(--sidebar-width);
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-glass);
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    z-index: 10;
+}
+
+.sidebar-header {
+    margin-bottom: 2rem;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.logo i {
+    font-size: 2rem;
+    color: var(--accent-primary);
+    filter: drop-shadow(0 0 8px var(--border-glow));
+}
+
+.logo h1 {
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #fff, var(--text-muted));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.sidebar-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.control-group h3 {
+    font-family: var(--font-heading);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-faint);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.helper-text {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+}
+
+/* File Upload styling */
+.file-upload-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.file-input {
+    width: 0.1px;
+    height: 0.1px;
+    opacity: 0;
+    overflow: hidden;
+    position: absolute;
+    z-index: -1;
+}
+
+.file-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    background: rgba(255,255,255,0.05);
+    border: 1px dashed var(--border-glass);
+    border-radius: var(--radius-md);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition-fast);
+}
+
+.file-label:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: var(--accent-primary);
+    color: var(--text-main);
+}
+
+.file-label.uploading {
+    border-style: solid;
+    animation: pulse 1.5s infinite;
+}
+
+/* Buttons */
+.btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 500;
+    transition: var(--transition-fast);
+}
+
+.btn.primary {
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+    box-shadow: 0 4px 15px rgba(120, 80, 255, 0.3);
+}
+
+.btn.primary:hover {
+    box-shadow: 0 6px 20px rgba(120, 80, 255, 0.5);
+    transform: translateY(-1px);
+}
+
+.btn.primary:active {
+    transform: translateY(1px);
+}
+
+.btn.secondary {
+    background: rgba(255,255,255,0.05);
+    color: var(--text-main);
+    border: 1px solid var(--border-glass);
+}
+
+.btn.secondary:hover {
+    background: rgba(255,255,255,0.1);
+    border-color: rgba(255,255,255,0.2);
+}
+
+/* Select */
+.glass-select {
+    width: 100%;
+    padding: 0.75rem;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-md);
+    color: var(--text-main);
+    font-family: var(--font-body);
+    appearance: none;
+    cursor: pointer;
+    margin-top: 0.5rem;
+}
+
+.glass-select:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+}
+
+.glass-select option {
+    background: var(--bg-surface);
+    color: var(--text-main);
+}
+
+.sidebar-footer {
+    font-size: 0.75rem;
+    color: var(--text-faint);
+    text-align: center;
+}
+
+/* --- Main Chat Area --- */
+.chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.chat-header {
+    padding: 1rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-glass);
+    height: 70px;
+}
+
+.chat-header h2 {
+    font-family: var(--font-heading);
+    font-size: 1.1rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.status-badge {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 20px;
+    background: rgba(10, 200, 100, 0.1);
+    color: var(--success);
+    border: 1px solid rgba(10, 200, 100, 0.2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Chat History */
+.chat-history {
+    flex: 1;
+    padding: 2rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    scroll-behavior: smooth;
+}
+
+.message {
+    display: flex;
+    gap: 1.25rem;
+    max-width: 85%;
+    animation: slideIn 0.3s ease-out forwards;
+}
+
+.message.human-message {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+}
+
+.message.system-message {
+    align-self: flex-start;
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.system-message .avatar {
+    background: linear-gradient(135deg, var(--bg-surface), #2a2a35);
+    border: 1px solid var(--border-glass);
+    color: var(--accent-primary);
+}
+
+.human-message .avatar {
+    background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+    color: white;
+}
+
+.message-content {
+    background: var(--bg-surface-glass);
+    padding: 1.25rem;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-glass);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.human-message .message-content {
+    background: rgba(120, 80, 255, 0.1);
+    border-color: var(--border-glow);
+    border-top-right-radius: 4px;
+}
+
+.system-message .message-content {
+    border-top-left-radius: 4px;
+}
+
+.message-content h3 {
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-main);
+}
+
+.message-content p {
+    margin-bottom: 0.75rem;
+    color: var(--text-muted);
+}
+
+.message-content p:last-child {
+    margin-bottom: 0;
+}
+
+/* Response Formatting (Citations, Gaps, etc) */
+.result-section {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-glass);
+}
+
+.result-section h4 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent-primary);
+    margin-bottom: 0.5rem;
+}
+
+.citation-box {
+    background: rgba(0,0,0,0.3);
+    padding: 0.75rem;
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--accent-secondary);
+    font-family: monospace;
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+    word-break: break-word;
+}
+
+/* Quick Prompts */
+.quick-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.quick-prompt-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border-glass);
+    color: var(--accent-primary);
+    padding: 0.4rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: var(--transition-fast);
+}
+
+.quick-prompt-btn:hover {
+    background: rgba(120, 80, 255, 0.1);
+    border-color: var(--accent-primary);
+}
+
+/* Thinking Indicator */
+.thinking-indicator {
+    position: absolute;
+    bottom: 90px;
+    left: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: var(--bg-surface-glass);
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    border: 1px solid var(--border-glass);
+    backdrop-filter: blur(8px);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    transition: opacity 0.3s ease;
+}
+
+.thinking-indicator.hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(120, 80, 255, 0.3);
+    border-top-color: var(--accent-primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+/* Chat Input */
+.chat-input-container {
+    padding: 1.5rem 2rem;
+    border-top: 1px solid var(--border-glass);
+}
+
+.input-wrapper {
+    display: flex;
+    align-items: center;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-lg);
+    padding: 0.5rem;
+    padding-left: 1.25rem;
+    transition: var(--transition-fast);
+}
+
+.input-wrapper:focus-within {
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px rgba(120, 80, 255, 0.15);
+}
+
+#query-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    padding: 0.5rem 0;
+}
+
+#query-input:focus {
+    outline: none;
+}
+
+#query-input::placeholder {
+    color: var(--text-faint);
+}
+
+.btn-send {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+/* Animations */
+@keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+    0% { opacity: 0.6; }
+    50% { opacity: 1; border-color: var(--accent-primary); }
+    100% { opacity: 0.6; }
+}
+
+/* Markdown simple styling for output */
+.message-content ul, .message-content ol {
+    margin-left: 1.5rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-muted);
+}
+.message-content strong {
+    color: var(--text-main);
+}

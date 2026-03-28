@@ -1,0 +1,3 @@
+- [x] Phase 0: Setup & Environment - Repository structure initialized, .env added to .gitignore, dependencies verified.
+- [x] Phase 1: Data & API Validation - 7 tools (Arxiv, Semantic Scholar, Unpaywall, CrossRef, PDF Reader, Citation Generator, Research Analysis) implemented in agent/tools.py.
+- [x] Phase 2: LangGraph Architecture Design - ResearchState defined, 5 nodes (Router, Researcher, PDF, Advanced, Synthesizer) implemented in agent/nodes.py, and graph wiring completed in agent/graph.py.
