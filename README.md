@@ -131,16 +131,3 @@ research_agent/
 | "What methodology did this paper use?" (with PDF uploaded) | RAG pipeline extracts relevant chunks from the uploaded PDF |
 | "What are the research gaps in these papers?" | Advanced node analyzes gaps across retrieved papers |
 | "Compare the last two papers you found" | Uses windowed memory to reference prior context |
-
-## API Keys Required
-
-| Service | Variable | How to Get | Cost |
-|---------|----------|-----------|------|
-| NVIDIA NIM | `NVIDIA_API_KEY` | [build.nvidia.com](https://build.nvidia.com) | Free tier available |
-| Unpaywall | `UNPAYWALL_EMAIL` | Just your email | Free |
-
-All other APIs (arXiv, Semantic Scholar, CrossRef) are free and require no keys.
-
-## License
-
-This project is for academic purposes.
